@@ -481,6 +481,53 @@ describe("sidebar thread menu", () => {
 });
 
 describe("sidebar settled pagination", () => {
+  it("keeps settled conversations in their project and reveals more history there", async () => {
+    using stack = new DisposableStack();
+    const previousSettings = getClientSettings();
+    stack.defer(() => __setClientSettingsForTests(previousSettings));
+    __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, boringSidebarEnabled: true });
+    const history = project("history");
+    const threads = Array.from({ length: 7 }, (_, index) =>
+      makeThreadFixture({
+        environmentId: history.environmentId,
+        projectId: history.id,
+        id: ThreadId.make(`history-${index}`),
+        title: `Conversation ${index}`,
+        settledOverride: "settled",
+        settledAt: "2026-01-01T00:00:00.000Z",
+      }),
+    );
+    vi.mocked(useProjects).mockReturnValue([history]);
+    vi.mocked(useQuietThreadShells).mockReturnValue(threads);
+    vi.mocked(useServerConfigs).mockReturnValue(
+      new Map([
+        [
+          history.environmentId,
+          { scratchWorkspaceRoot: null } as unknown as EnvironmentServerConfig,
+        ],
+      ]),
+    );
+    await using screen = await render(
+      <SidebarProvider>
+        <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+      </SidebarProvider>,
+    );
+    const folder = screen
+      .getByTestId("sidebar-project-folder")
+      .getByRole("button", { name: "history", exact: true });
+    await expect.element(folder).toHaveAttribute("aria-expanded", "true");
+    const parent = folder.element().getAttribute("data-sidebar-row");
+    const rows = () => [...screen.container.querySelectorAll('[data-testid="sidebar-row-folder"]')];
+    expect(rows()).toHaveLength(5);
+    await userEvent.click(screen.getByRole("button", { name: "Show 2 more" }));
+    expect(rows()).toHaveLength(7);
+    expect(rows().every((row) => row.getAttribute("data-sidebar-parent") === parent)).toBe(true);
+    expect(
+      screen.getByRole("button", { name: "Un-settle thread", exact: true }).all(),
+    ).toHaveLength(7);
+    expect(screen.getByTestId("sidebar-settled-shelf-toggle").all()).toHaveLength(0);
+  });
+
   it("keeps the viewport in place when showing more settled threads", async () => {
     using stack = new DisposableStack();
     const style = document.createElement("style");

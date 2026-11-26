@@ -62,7 +62,7 @@ function BoringSidebarRow() {
     <SettingsRow
       {...searchableSetting("boring-sidebar")}
       description={gt(
-        "Group sidebar threads into project folders. Pinned threads stay on top, and Snoozed and Settled stay below the folders.",
+        "Keep active and settled threads in their project folders. Pinned threads appear above the folders and snoozed threads below.",
       )}
       control={
         <Switch

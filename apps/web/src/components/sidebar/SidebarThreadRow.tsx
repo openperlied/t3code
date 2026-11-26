@@ -140,6 +140,7 @@ import { useThreadHasUnsentDraft } from "../../composerDraftStore";
 import { ThreadDetailsIssueRows } from "../chat/ThreadDetailsIssueRows";
 import { IssueGlyph, issueStatePresentation } from "../issue/issuePresentation";
 import { useThreadIntentPrefetch } from "./useThreadIntentPrefetch";
+import { SidebarModelIcon } from "./SidebarModelIcon";
 
 // The fields thread rows show. Provider status pushes refresh `checkedAt`,
 // status and auth on every provider; leaving those out keeps each
@@ -897,6 +898,16 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
     ? getTriggerDisplayModelName(selectedModel, providerEntry?.driverKind)
     : thread.modelSelection.model;
 
+  const modelIcon = (
+    <SidebarModelIcon
+      model={thread.modelSelection.model}
+      name={selectedModel?.name}
+      provider={providerEntry}
+    />
+  );
+  const showProviderStack =
+    showInstanceBadge || thread.providerInstanceHistory.some((id) => id !== modelInstanceId);
+
   const detailsTooltip = (
     <SidebarThreadTooltip
       thread={checkoutThread}
@@ -1308,21 +1319,24 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
         aria-hidden
         className="pointer-events-none ml-auto inline-flex shrink-0 items-center gap-1"
       >
+        {showProviderStack && (
+          <SidebarProviderStack
+            thread={thread}
+            providerEntryByInstanceId={props.providerEntryByInstanceId}
+          />
+        )}
+      </span>
+    </div>
+  );
+  const titleLineIcons =
+    metaLineEmpty && showProviderStack ? (
+      <span aria-hidden className="inline-flex shrink-0 items-center gap-1">
         <SidebarProviderStack
           thread={thread}
           providerEntryByInstanceId={props.providerEntryByInstanceId}
         />
       </span>
-    </div>
-  );
-  const titleLineIcons = metaLineEmpty ? (
-    <span aria-hidden className="inline-flex shrink-0 items-center gap-1">
-      <SidebarProviderStack
-        thread={thread}
-        providerEntryByInstanceId={props.providerEntryByInstanceId}
-      />
-    </span>
-  ) : null;
+    ) : null;
 
   if (variant !== "card") {
     const multiline = variant === "folder-multiline";
@@ -1385,6 +1399,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                 </span>
               )}
               {draftIndicator}
+              {modelIcon}
               {title}
               {multiline ? titleLineIcons : null}
               {pinIndicator}
@@ -1741,6 +1756,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
               {props.sweepAction !== null ? dragDestination : null}
             </div>
             <div className="mt-1 flex min-w-0 items-center gap-1.5">
+              {modelIcon}
               {title}
               {isRegeneratingTitle ? (
                 <span role="status" className="sr-only">
@@ -1931,6 +1947,11 @@ export const SidebarSearchResultRow = memo(function SidebarSearchResultRow(props
           ) : null}
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="flex min-w-0 items-center gap-2.5">
+              <SidebarModelIcon
+                model={thread.modelSelection.model}
+                name={selectedModel?.name}
+                provider={providerEntry}
+              />
               <span
                 ref={isRegeneratingTitle ? observeVisibleAnimation : undefined}
                 className={cn(

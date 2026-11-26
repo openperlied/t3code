@@ -163,13 +163,15 @@ cannot drag or move threads within it. Your saved order returns when you turn it
 
 ### Group threads by project (beta)
 
-Turn on **Settings → Labs → Boring sidebar (group by project)** on web and desktop to put active
-threads in a folder for each project. Pinned projects come first. A project with no active
-threads has no folder unless it is pinned or you pick it in the project filter. An archived
-project's folder comes last and shows only while it has active threads. Click a folder to open or
+Turn on **Settings → Labs → Boring sidebar (group by project)** on web and desktop to keep active
+and settled threads together in each project. An expanded folder shows the five most recent
+conversations by last send. Choose **Show more** in that folder to see older conversations.
+The current conversation stays visible even when you collapse its folder.
+Pinned projects come first. A project with no listed threads has no folder unless it is pinned
+or you pick it in the project filter. Archived projects with listed threads come last. Click a folder to open or
 close it. A closed folder shows how many threads it holds, and a dot when one of them
 needs you. Use the pen button on a folder, or right-click it, to start a thread in that project.
-Pinned threads stay above the folders, and Snoozed and Settled stay below them. In this mode you
+Pinned threads stay above the folders, and snoozed threads stay below them. In this mode you
 can drag a thread onto the composer to mention it, but not within the sidebar, and the Working
 section is off. Each device keeps its own choice.
 
@@ -232,8 +234,9 @@ already settled threads.
 
 ### Settle or archive
 
-Settle is for work that is done for now. A settled thread stays in the sidebar's Settled
-section and in search, and a message to it, from you, an agent, or a scheduled task, makes it
+Settle is for work that is done for now. A settled thread stays in its project folder in the
+project-grouped sidebar, or in the Settled section in the default sidebar. It stays in search,
+and a message to it, from you, an agent, or a scheduled task, makes it
 active again. Archive is for work you want out of the way. An archived thread leaves the
 sidebar and search and shows only in **Settings → Archive**, where you can unarchive or
 delete it. It refuses new messages, including ones from agents and scheduled tasks, until you
