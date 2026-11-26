@@ -2102,7 +2102,10 @@ export function ThreadsSettingsPanel() {
         />
       </SettingsSection>
 
-      {hasServerTargets ? (
+      {hasServerTargets &&
+      connectedEnvironments.every(
+        (target) => target.serverConfig?.environment.capabilities.threadAutoSettlement !== false,
+      ) ? (
         <SettingsSection id="auto-settle" title={gt("Auto-settle")}>
           <SettingsRow
             serverScoped

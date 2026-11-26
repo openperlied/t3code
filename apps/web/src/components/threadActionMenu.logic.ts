@@ -12,7 +12,6 @@ export type ThreadActionMenuId =
   | "project-settings"
   | "pin"
   | "unpin"
-  | "settle"
   | "unsettle"
   | "auto-settle"
   | "auto-settle:enabled"
@@ -147,7 +146,6 @@ export function threadActionRequiresOperate(action: ThreadActionMenuId): boolean
 
 export function isThreadTriageAction(action: string): boolean {
   return (
-    action === "settle" ||
     action === "unsettle" ||
     action === "snooze" ||
     action === "unsnooze" ||
@@ -179,16 +177,14 @@ export function buildThreadActionMenuItems(
             : { id: "pin" as const, label: resolve(msg("Pin thread")), icon: "pin" },
         ]
       : []),
-    ...(state.supports.settlement
-      ? [
-          state.isSettled
-            ? {
-                id: "unsettle" as const,
-                label: resolve(msg("Un-settle thread")),
-                icon: "circle-check",
-              }
-            : { id: "settle" as const, label: resolve(msg("Settle thread")), icon: "circle-check" },
-        ]
+    {
+      id: "archive",
+      label: resolve(msg("Archive thread")),
+      icon: "archive",
+      disabled: state.isRunning,
+    },
+    ...(state.supports.settlement && state.isSettled
+      ? [{ id: "unsettle" as const, label: resolve(msg("Un-settle thread")), icon: "circle-check" }]
       : []),
     ...(state.supports.snooze
       ? [
@@ -310,13 +306,6 @@ export function buildThreadActionMenuItems(
       ],
     },
     { id: "project-settings", label: resolve(msg("Project settings")), icon: "settings" },
-    {
-      id: "archive",
-      label: resolve(msg("Archive thread")),
-      icon: "archive",
-      disabled: state.isRunning,
-      separatorBefore: true,
-    },
     {
       id: "delete",
       label: resolve(msg("Delete", { $context: "verb, delete the thread" })),

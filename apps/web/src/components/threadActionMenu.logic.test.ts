@@ -40,24 +40,15 @@ describe("buildThreadActionMenuItems", () => {
       const expected = reversed
         ? [
             "unpin",
+            "archive",
             "unsettle",
             "unsnooze",
             "rename",
             "regenerate-title",
             "auto-settle",
-            "archive",
             "delete",
           ]
-        : [
-            "pin",
-            "settle",
-            "snooze",
-            "rename",
-            "regenerate-title",
-            "auto-settle",
-            "archive",
-            "delete",
-          ];
+        : ["pin", "archive", "snooze", "rename", "regenerate-title", "auto-settle", "delete"];
       expect(items.filter((item) => item.disabled).map((item) => item.id)).toEqual(expected);
       expect(
         items.find((item) => item.id === "snooze")?.children?.every((child) => child.disabled) ??

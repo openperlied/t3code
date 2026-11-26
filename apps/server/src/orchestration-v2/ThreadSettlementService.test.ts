@@ -867,6 +867,34 @@ const settledEvent = (thread: OrchestrationV2AppThread): OrchestrationV2DomainEv
 });
 
 describe("ThreadSettlementServiceV2 worker", () => {
+  it.effect(
+    "leaves conversations alone in manual archive mode even when settlement rules are configured",
+    () =>
+      Effect.gen(function* () {
+        const fixture = yield* makeHarness({
+          snapshot: makeSnapshot([
+            makeThread("old", {
+              latestUserMessageAt: DateTime.makeUnsafe(Date.parse(NOW) - 10 * DAY_MS),
+            }),
+          ]),
+          settings: {
+            ...DEFAULT_SERVER_SETTINGS,
+            sidebarAutoSettleOnMerge: true,
+            sidebarAutoSettleAfterDays: 1,
+          },
+        });
+        yield* Effect.gen(function* () {
+          const service = yield* ThreadSettlementService.ThreadSettlementServiceV2;
+          yield* service.start({ automatic: false });
+          yield* Deferred.succeed(fixture.activation, undefined);
+          yield* fixture.publishMerge;
+          yield* TestClock.adjust("2 minutes");
+          yield* service.drain;
+          assert.equal(yield* Ref.get(fixture.snapshotReadCount), 0);
+          assert.deepEqual(yield* Ref.get(fixture.commands), []);
+        }).pipe(Effect.provide(fixture.layer));
+      }),
+  );
   it.effect("skips settings and PR decisions for recent branchless threads", () =>
     Effect.gen(function* () {
       yield* TestClock.setTime(Date.parse(NOW));

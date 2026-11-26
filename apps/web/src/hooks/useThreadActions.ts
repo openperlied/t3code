@@ -5,7 +5,11 @@ import {
   scopeThreadRef,
   scopedThreadKey,
 } from "@t3tools/client-runtime/environment";
-import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import {
+  isAtomCommandInterrupted,
+  settlePromise,
+  squashAtomCommandFailure,
+} from "@t3tools/client-runtime/state/runtime";
 import { canSnooze, threadWokeAt } from "@t3tools/client-runtime/state/thread-settled";
 import { threadRuntimeCanArchive } from "@t3tools/client-runtime/state/models";
 import {
@@ -368,6 +372,7 @@ export function useThreadActions() {
     reportFailure: false,
   });
   const sidebarThreadSortOrder = useClientSettings((settings) => settings.sidebarThreadSortOrder);
+  const confirmThreadArchive = useClientSettings((settings) => settings.confirmThreadArchive);
   const confirmThreadDelete = useClientSettings((settings) => settings.confirmThreadDelete);
   const confirmThreadUnpin = useClientSettings((settings) => settings.confirmThreadUnpin);
   const clearComposerDraftForThread = useComposerDraftStore((store) => store.clearDraftThread);
@@ -1028,6 +1033,47 @@ export function useThreadActions() {
     );
   };
 
+  const requestThreadArchive = async (targets: readonly ScopedThreadRef[]) => {
+    const threads = targets.flatMap((ref) => {
+      const resolved = resolveThreadTarget(ref);
+      return resolved ? [resolved] : [];
+    });
+    if (threads.length === 0) return;
+    if (confirmThreadArchive) {
+      const api = readLocalApi();
+      if (!api) return;
+      const prompt =
+        threads.length === 1
+          ? m(msg('Archive thread "{title}"?', { title: threads[0]!.thread.title }))
+          : [m(msg("Archive thread")), ...threads.map(({ thread }) => thread.title)].join("\n");
+      const confirmation = await settlePromise(() => api.dialogs.confirm(prompt));
+      if (confirmation._tag === "Failure" || !confirmation.value) return;
+    }
+    for (const { threadRef } of threads) {
+      let archived = false;
+      const result =
+        threadOperationFailure(threadRef) ??
+        (await archiveThread(threadRef, {
+          onArchived: () => {
+            archived = true;
+          },
+        }));
+      if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
+        toastManager.add(
+          stackedThreadToast({
+            type: "error",
+            title: archived
+              ? m(msg("Thread archived, but navigation failed"))
+              : m(msg("Failed to archive thread")),
+            description:
+              thrownErrorMessage(squashAtomCommandFailure(result), m) ??
+              m(msg("An error occurred.")),
+          }),
+        );
+      }
+    }
+  };
+
   const confirmAndDeleteThread = async (target: ScopedThreadRef, knownTitle?: string) => {
     const permissionFailure = threadOperationFailure(target);
     if (permissionFailure) return permissionFailure;
@@ -1059,6 +1105,7 @@ export function useThreadActions() {
   };
 
   return {
+    requestThreadArchive,
     archiveThread,
     unarchiveThread,
     deleteThread,

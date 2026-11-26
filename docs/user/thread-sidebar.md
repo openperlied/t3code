@@ -25,7 +25,7 @@ Threads don't require a project. Pick **No project** (or press `mod+alt+n` on we
 
 - **Resize or hide** (web/desktop): Drag the sidebar's right edge past its minimum width to hide it; hover the left window edge and click or drag the handle to bring it back.
 - **Drop files onto a thread** (web/desktop): Drag files from your computer onto any thread row to open it and attach them to its composer.
-- **Pin and reorder**: Pin a thread from its menu or drag threads between **Pinned**, **Active**, and **Settled** (or drag out of **Snoozed** to wake). On mobile, use **Arrange threads** or **Move up / Move down** in the thread menu. Custom order syncs across devices (requires an up-to-date server).
+- **Pin and reorder**: Pin a thread from its menu or drag threads between **Pinned** and **Active** (or drag out of **Snoozed** to wake). On mobile, use **Arrange threads** or **Move up / Move down** in the thread menu. Custom order syncs across devices (requires an up-to-date server).
 - **Undo** (web/desktop): Unpinning, settling, snoozing, archiving, or discarding a draft shows a 5-second **Undo** toast (`mod+z`).
 - **Titles**: Choose **Regenerate title** from a thread's menu, or customize title style in **Settings → Threads → Text generation → Thread title instructions** (global or per-project).
 
@@ -37,9 +37,11 @@ While enabled, Active is sorted by most recent return (manual reordering is paus
 
 ### Group threads by project (beta)
 
-Enable **Settings → Labs → Boring sidebar (group by project)** on web/desktop (per device) to keep active and settled threads together in their project folders. Each folder shows the five most recent conversations by last send. Choose **Show more** to browse older conversations. The current conversation stays visible when you collapse its folder. Pinned threads stay above the folders and Snoozed stays below. In this mode, the Working section and sidebar drag-reordering are disabled (dragging a thread onto the composer still works).
+Enable **Settings → Labs → Boring sidebar (group by project)** on web/desktop (per device) to keep active and settled threads together in their project folders. Each folder shows the five most recent conversations by last send. Choose **Show more** to browse older conversations. The current conversation stays visible when you collapse its folder. Pinned threads stay above the folders and Snoozed stays below. Open the project’s **…** menu and choose **Remove project** to hide the folder while keeping its conversations and files. Restore it under **Settings → Projects** with **Show project in sidebar**. In this mode, the Working section and sidebar drag-reordering are disabled (dragging a thread onto the composer still works).
 
-## Settle, snooze, and archive
+## Archive, snooze, and earlier settled threads
+
+On web and desktop, hover over a conversation and choose **Archive thread** to move it to **Settings → Archive**. Use **Undo** immediately or **Unarchive** there later. Conversations settled in earlier versions keep their history and remain available in their project.
 
 | Action      | When to use          | Effect                                                                                                                                                                                                            |
 | ----------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -51,9 +53,7 @@ Enable **Settings → Labs → Boring sidebar (group by project)** on web/deskto
 
 ### Settlement rules and hooks
 
-- **Automatic settlement**: By default, environments settle threads after 7 days of inactivity or when their linked PR merges/closes (even while your apps are closed). Active work, pending questions/approvals, and waited-on background work block auto-settlement. Configure rules in **Settings → Threads** (per environment or **All environments**), including **Keep threads with a PR**.
-- **Per-thread override**: Open a thread's menu → **Auto-settle behavior → Never** to exempt a single thread.
-- **Drag-to-settle** (web/desktop): Press and drag down/up from a thread's **Settle**, **Un-settle**, or **Wake** button to act on a contiguous range (`Esc` cancels).
+- **Automatic settlement** is disabled on the bundled server. Inactivity, pull request changes, and completed delegated work leave conversations in place.
 - **Offline settle/snooze**: Queues locally (**Pending** / **Waiting to sync**) and syncs on reconnect; remote changes take precedence if the thread changed in the meantime.
 - **Worktree cleanup on settle**: Enable **Run in the thread's worktree when the thread settles** on a project action (or `"runOnSettle": true` in `t3.json`), e.g. `cargo clean`, to reclaim disk space automatically in worktree threads.
 

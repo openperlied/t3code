@@ -3,6 +3,7 @@ import type {
   DeleteProjectInput,
   UpdateProjectInput,
 } from "@t3tools/client-runtime/state/projects";
+import "~/index.css";
 import {
   AuthOrchestrationOperateScope,
   AuthSettingsWriteScope,
@@ -336,6 +337,16 @@ async function expectProjectAccessDeniedToast(title: string) {
 }
 
 describe("project organization", () => {
+  it("restores a hidden folder on this device without updating project records", async () => {
+    setup();
+    await using _screen = await mountPanel({ machine: primaryId });
+    const toggle = page.getByRole("switch", { name: "Show project in sidebar" });
+    await userEvent.click(toggle);
+    await expect.element(toggle).not.toBeChecked();
+    await userEvent.click(toggle);
+    await expect.element(toggle).toBeChecked();
+    expect(state.update).not.toHaveBeenCalled();
+  });
   it("archives the checkout on every machine while one machine is picked", async () => {
     setup();
     await using _screen = await mountPanel({ machine: primaryId });

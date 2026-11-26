@@ -285,7 +285,7 @@ export function resolveAutoSettlementAt(input: {
 export class ThreadSettlementServiceV2 extends Context.Service<
   ThreadSettlementServiceV2,
   {
-    readonly start: () => Effect.Effect<void, never, Scope.Scope>;
+    readonly start: (options?: { automatic: boolean }) => Effect.Effect<void, never, Scope.Scope>;
     readonly drain: Effect.Effect<void>;
   }
 >()("t3/orchestration-v2/ThreadSettlementService/ThreadSettlementServiceV2") {}
@@ -910,7 +910,15 @@ export const make = Effect.gen(function* () {
 
   const start: ThreadSettlementServiceV2["Service"]["start"] = Effect.fn(
     "ThreadSettlementServiceV2.start",
-  )(function* () {
+  )(function* (options) {
+    if (options?.automatic === false) {
+      yield* forkParked(
+        Stream.runForEach(orchestrator.streamDomainEvents, (event) =>
+          event.type === "thread.settled" ? cleanUpSettledThread(event.threadId) : Effect.void,
+        ),
+      );
+      return;
+    }
     const settingsChanges = yield* settingsService.subscribeChanges;
     const mergedPullRequests = yield* pullRequests.subscribeMerges;
     const events = orchestrator.streamDomainEvents;

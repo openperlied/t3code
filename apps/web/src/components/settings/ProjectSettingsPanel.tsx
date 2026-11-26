@@ -1,3 +1,4 @@
+import { useSidebarProjectVisibility } from "../../hooks/useSidebarProjectVisibility";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { useComposerMenuState } from "../chat/useComposerMenuState";
 import { m as resolveMessage } from "../../i18n/messages";
@@ -303,6 +304,7 @@ function ProjectDetail({
       ? window.desktopBridge?.pickProjectFavicon
       : undefined;
 
+  const sidebarVisibility = useSidebarProjectVisibility();
   const { updateProjectGroup, canOrganizeProjectGroup } = useProjectGroupUpdate();
   const updateAllMembers = (
     input: ProjectGroupUpdate | ((member: SidebarProjectGroupMember) => ProjectGroupUpdate),
@@ -640,6 +642,18 @@ function ProjectDetail({
                   <T>Choose file</T>
                 </Button>
               </div>
+            }
+          />
+          <SettingsRow
+            title={gt("Show project in sidebar")}
+            control={
+              <Switch
+                aria-label={gt("Show project in sidebar")}
+                checked={allMembers.some(sidebarVisibility.isVisible)}
+                onCheckedChange={(checked) =>
+                  sidebarVisibility.setVisible(allMembers, Boolean(checked))
+                }
+              />
             }
           />
           {canOrganize ? (

@@ -1,3 +1,4 @@
+import { threadEnvironment } from "../state/threads";
 import appCss from "../index.css?inline";
 import type { EnvironmentServerConfig } from "@t3tools/client-runtime/connection";
 import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
@@ -24,7 +25,12 @@ import { useHandleNewThread } from "../hooks/useHandleNewThread";
 import { useNowMinute } from "../hooks/useNowMinute";
 import { __setClientSettingsForTests, getClientSettings } from "../hooks/useSettings";
 import { useThreadRouteTarget } from "../hooks/useThreadRouteTarget";
-import { useProjects, useServerConfigs, useQuietThreadShells } from "../state/entities";
+import {
+  readThreadShell,
+  useProjects,
+  useServerConfigs,
+  useQuietThreadShells,
+} from "../state/entities";
 import { useConnectedEnvironmentIds, usePrimaryEnvironmentId } from "../state/environments";
 import { readEnvironmentScope, useEnvironmentScope } from "../state/session";
 import { useOrchestrationCommand } from "../state/use-orchestration-command";
@@ -190,6 +196,21 @@ describe("sidebar project folder new thread", () => {
     await userEvent.click(screen.getByRole("button", { name: "New thread in acme/demo-repo" }));
 
     expect(startThread).toHaveBeenCalledExactlyOnceWith(dev1ProjectRef);
+    const show = vi.fn().mockResolvedValue("remove-project");
+    vi.mocked(readLocalApi).mockReturnValue({ contextMenu: { show } } as unknown as LocalApi);
+    const storageKey = "t3code:sidebar:hidden-projects:v1";
+    const before = localStorage.getItem(storageKey);
+    stack.defer(() =>
+      before === null
+        ? localStorage.removeItem(storageKey)
+        : localStorage.setItem(storageKey, before),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "More actions for acme/demo-repo" }));
+    await expect.element(screen.getByTestId("sidebar-project-folder")).not.toBeInTheDocument();
+    expect(show.mock.calls[0]?.[0]).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: "remove-project" })]),
+    );
+    expect(JSON.parse(localStorage.getItem(storageKey)!)).toHaveLength(2);
   });
 });
 
@@ -485,7 +506,20 @@ describe("sidebar settled pagination", () => {
     using stack = new DisposableStack();
     const previousSettings = getClientSettings();
     stack.defer(() => __setClientSettingsForTests(previousSettings));
-    __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, boringSidebarEnabled: true });
+    vi.mocked(useEnvironmentScope).mockReturnValue(true);
+    vi.mocked(readEnvironmentScope).mockReturnValue(true);
+    const archive = vi.fn().mockResolvedValue({ _tag: "Success" });
+    const otherCommand = vi.fn().mockResolvedValue({ _tag: "Success" });
+    vi.mocked(useOrchestrationCommand).mockImplementation((command) =>
+      command === threadEnvironment.archive ? archive : otherCommand,
+    );
+    const confirm = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    vi.mocked(readLocalApi).mockReturnValue({ dialogs: { confirm } } as unknown as LocalApi);
+    __setClientSettingsForTests({
+      ...DEFAULT_CLIENT_SETTINGS,
+      boringSidebarEnabled: true,
+      confirmThreadArchive: true,
+    });
     const history = project("history");
     const threads = Array.from({ length: 7 }, (_, index) =>
       makeThreadFixture({
@@ -496,6 +530,9 @@ describe("sidebar settled pagination", () => {
         settledOverride: "settled",
         settledAt: "2026-01-01T00:00:00.000Z",
       }),
+    );
+    vi.mocked(readThreadShell).mockImplementation(
+      (ref) => threads.find((thread) => thread.id === ref.threadId) ?? null,
     );
     vi.mocked(useProjects).mockReturnValue([history]);
     vi.mocked(useQuietThreadShells).mockReturnValue(threads);
@@ -522,10 +559,24 @@ describe("sidebar settled pagination", () => {
     await userEvent.click(screen.getByRole("button", { name: "Show 2 more" }));
     expect(rows()).toHaveLength(7);
     expect(rows().every((row) => row.getAttribute("data-sidebar-parent") === parent)).toBe(true);
-    expect(
-      screen.getByRole("button", { name: "Un-settle thread", exact: true }).all(),
-    ).toHaveLength(7);
+    expect(screen.getByRole("button", { name: "Archive thread", exact: true }).all()).toHaveLength(
+      7,
+    );
     expect(screen.getByTestId("sidebar-settled-shelf-toggle").all()).toHaveLength(0);
+    const row = rows()[0]!;
+    const archiveButton = row.querySelector<HTMLButtonElement>(
+      'button[aria-label="Archive thread"]',
+    )!;
+    const target = threads.find((thread) => row.textContent?.includes(thread.title))!;
+    await act(() => archiveButton.click());
+    expect(confirm).toHaveBeenCalledWith(`Archive thread "${target.title}"?`);
+    expect(archive).not.toHaveBeenCalled();
+    await act(() => archiveButton.click());
+    expect(archive).toHaveBeenCalledExactlyOnceWith({
+      environmentId: history.environmentId,
+      input: { threadId: target.id },
+    });
+    expect(otherCommand).not.toHaveBeenCalled();
   });
 
   it("keeps the viewport in place when showing more settled threads", async () => {
