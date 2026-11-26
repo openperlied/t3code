@@ -61,6 +61,7 @@ function BoringSidebarRow() {
   return (
     <SettingsRow
       {...searchableSetting("boring-sidebar")}
+      devicePreference
       description={gt(
         "Keep active and settled threads in their project folders. Pinned threads appear above the folders and snoozed threads below.",
       )}
@@ -89,6 +90,7 @@ function BoringSidebarMultilineRow() {
   return (
     <SettingsRow
       {...searchableSetting("boring-sidebar-multiline")}
+      devicePreference
       className="px-0 py-2 sm:px-0"
       description={gt(
         "Show folder threads on two lines: the title, then the branch, pull request, and agent.",
