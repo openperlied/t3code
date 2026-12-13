@@ -1,4 +1,3 @@
-import { useSidebarProjectVisibility } from "../../hooks/useSidebarProjectVisibility";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { useComposerMenuState } from "../chat/useComposerMenuState";
 import { m as resolveMessage } from "../../i18n/messages";
@@ -20,11 +19,14 @@ import { InfoIcon, Trash2Icon } from "lucide-react";
 import { lazy, Suspense, useRef, useState, type ReactNode } from "react";
 import { T, useGT, useMessages, plural, part } from "gt-react";
 
-import { useComposerDraftStore } from "../../composerDraftStore";
+import { DraftId, useComposerDraftStore } from "../../composerDraftStore";
 import { releaseProjectDraftUploads } from "../../lib/composerDraftUploads";
 import { persistClientSettingsUpdate, useClientSettings } from "../../hooks/useSettings";
 import { readLocalApi } from "../../localApi";
-import { derivePhysicalProjectKey } from "@t3tools/client-runtime/state/project-grouping";
+import {
+  derivePhysicalProjectKey,
+  SCRATCH_PROJECT_TITLE,
+} from "@t3tools/client-runtime/state/project-grouping";
 import {
   PROJECT_GROUPING_MODE_LABELS,
   withProjectGroupingOverride,
@@ -60,7 +62,6 @@ import {
   defaultProjectIcon,
   hasDefaultProjectIcon,
   projectGroupTitleNeedsUpdate,
-  SCRATCH_PROJECT_TITLE,
   scopeProjectSettingsGroup,
 } from "./ProjectSettingsPanel.logic";
 import { useSettingsProjectGroups } from "./useSettingsProjectGroups";
@@ -304,7 +305,6 @@ function ProjectDetail({
       ? window.desktopBridge?.pickProjectFavicon
       : undefined;
 
-  const sidebarVisibility = useSidebarProjectVisibility();
   const { updateProjectGroup, canOrganizeProjectGroup } = useProjectGroupUpdate();
   const updateAllMembers = (
     input: ProjectGroupUpdate | ((member: SidebarProjectGroupMember) => ProjectGroupUpdate),
@@ -413,15 +413,20 @@ function ProjectDetail({
         projectRef,
         memberThreads.map((thread) => scopeThreadRef(thread.environmentId, thread.id)),
       );
-      const projectDraftThread = draftStore.getDraftThreadByProjectRef(projectRef);
-      if (projectDraftThread && remainingMember) {
-        draftStore.setDraftThreadContext(projectDraftThread.draftId, {
-          projectRef: scopeProjectRef(remainingMember.environmentId, remainingMember.id),
-          environmentSelection: "manual",
-          loadBalancedEnvironmentId: null,
-        });
-      } else if (projectDraftThread) {
-        draftStore.clearDraftThread(projectDraftThread.draftId);
+      // A checkout holds its ordinary draft plus one draft per thread group; move them all.
+      if (remainingMember) {
+        const drafts = Object.entries(useComposerDraftStore.getState().draftThreadsByThreadKey);
+        for (const [draftId, draft] of drafts) {
+          if (draft.environmentId !== member.environmentId || draft.projectId !== member.id) {
+            continue;
+          }
+          if (draft.promotedTo) continue;
+          draftStore.setDraftThreadContext(DraftId.make(draftId), {
+            projectRef: scopeProjectRef(remainingMember.environmentId, remainingMember.id),
+            environmentSelection: "manual",
+            loadBalancedEnvironmentId: null,
+          });
+        }
       }
       draftStore.clearProjectDraftThreadId(projectRef);
     }
@@ -578,6 +583,7 @@ function ProjectDetail({
                 key={`${group.projectKey}:${group.displayName}`}
                 size="sm"
                 className="w-full sm:w-64"
+                dir="auto"
                 aria-label={gt`Project name`}
                 disabled={!canEditGroup}
                 defaultValue={group.displayName}
@@ -640,18 +646,6 @@ function ProjectDetail({
                   <T>Choose file</T>
                 </Button>
               </div>
-            }
-          />
-          <SettingsRow
-            title={gt`Show project in sidebar`}
-            control={
-              <Switch
-                aria-label={gt`Show project in sidebar`}
-                checked={allMembers.some(sidebarVisibility.isVisible)}
-                onCheckedChange={(checked) =>
-                  sidebarVisibility.setVisible(allMembers, Boolean(checked))
-                }
-              />
             }
           />
           {canOrganize ? (
